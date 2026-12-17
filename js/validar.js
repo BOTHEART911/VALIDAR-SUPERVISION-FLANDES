@@ -23,11 +23,19 @@
     contrato: {
       coleccion: 'certificados', param: 'idDoc', patron: /^CCPS\d{1,6}$/i, ejemplo: 'CCPS00123',
       nombreDoc: 'Certificación del contrato', articulo: 'Esta certificación fue generada'
+    },
+    /* 17/12/2026 · acta de compromiso de la cuenta anticipada (QR del PDF del acta) */
+    acta: {
+      coleccion: 'actas', param: 'idActa', patron: /^AC-\d{3,15}-\d{1,4}-[0-9A-F]{8}$/i, ejemplo: 'AC-1070626246-419-A440C014',
+      nombreDoc: 'Acta de compromiso', articulo: 'Esta acta de compromiso fue firmada electrónicamente'
     }
   };
-  var T = TIPOS[CFG.tipo] || TIPOS.supervision;
+  var TB = TIPOS[CFG.tipo] || TIPOS.supervision;
+  var T = TB;
+  /** El tipo según el código: AC-… es un acta de compromiso; lo demás, el de esta web. */
+  function tipoDe(codigo) { return /^AC-/i.test(String(codigo || '')) ? TIPOS.acta : TB; }
   // parámetros que traen los QR viejos y nuevos (se aceptan los dos por si acaso)
-  var PARAMS = ['idFirma', 'idDoc', 'id', 'codigo'];
+  var PARAMS = ['idActa', 'idFirma', 'idDoc', 'id', 'codigo'];
 
   var $ = function (s) { return document.querySelector(s); };
   var ficha = null;
@@ -58,7 +66,7 @@
       var u = new URL(t);
       for (var i = 0; i < PARAMS.length; i++) { var v = u.searchParams.get(PARAMS[i]); if (v) return limpiarCodigo(v); }
     } catch (e) { /* no es URL */ }
-    var m = t.match(/(IDF\d{1,6}|CCPS\d{1,6})/i);
+    var m = t.match(/(AC-\d{3,15}-\d{1,4}-[0-9A-F]{8}|IDF\d{1,6}|CCPS\d{1,6})/i);
     return m ? m[1].toUpperCase() : '';
   }
 
@@ -158,8 +166,57 @@
       : '<span class="pastilla pastilla--vivo">EN EJECUCIÓN</span>';
   }
 
+  var ESTADOS_ACTA = {
+    'FIRMADA': ['Firmada · falta el Vo. Bo.', 'vivo'],
+    'CON VO. BO.': ['Con Vo. Bo. del supervisor', 'vivo'],
+    'EVIDENCIAS ENTREGADAS': ['Evidencias entregadas', 'vivo'],
+    'CUMPLIDA': ['Compromiso cumplido', 'ok'],
+    'NO CUMPLIDA': ['Compromiso no cumplido', 'malo'],
+    'ANULADA': ['Anulada', 'fin']
+  };
+  function estadoActa(e) {
+    var x = ESTADOS_ACTA[String(e || '').toUpperCase()] || [e || '—', 'fin'];
+    return '<span class="pastilla pastilla--' + x[1] + '">' + esc(x[0]) + '</span>';
+  }
+
+  function pintarActa(f) {
+    var h = '';
+    h += dato('Código del acta', esc(f.codigo), 'codigo');
+    h += dato('Estado', estadoActa(f.estado));
+    h += dato('Contratista', esc(f.contratista), 'ancho');
+    h += dato('Documento', esc(f.documento));
+    h += dato('Contrato N°', esc(f.contrato));
+    h += dato('Cuenta', esc((f.cuentas || '') + (f.total ? ' de ' + f.total : '') + (f.tipo ? ' (' + f.tipo + ')' : '')));
+    h += dato('Periodo hasta', esc(f.finPeriodo));
+    h += dato('Secretaría', esc(f.secretaria), 'ancho');
+    h += dato('Firmó el contratista', esc(f.fechaFirma));
+    h += dato('Vo. Bo. del supervisor', f.vobo ? esc(f.vobo) + (f.voboPor ? '<br><span class="sub">' + esc(f.voboPor) + '</span>' : '') : 'Pendiente');
+    h += dato('Supervisor', esc(f.supervisor), 'ancho');
+    h += dato('Evidencias de lo programado', f.entrega ? 'Entregadas el ' + esc(f.entrega) : (f.soportes ? 'Plazo: ' + esc(f.soportes) : ''), 'ancho');
+    if (f.verif) h += dato('Verificación', esc(f.verif) + (f.verifFecha ? ' · ' + esc(f.verifFecha) : ''));
+    if (f.anulada) h += dato('Anulada', esc(f.anulada));
+    $('#datos').innerHTML = h;
+    $('#cifrasCaja').classList.add('oculto');
+    var prog = [];
+    try { prog = JSON.parse(f.programadas || '[]') || []; } catch (e) { prog = []; }
+    var caja = $('#progCaja');
+    if (!caja) return;
+    if (!prog.length) {
+      $('#prog').innerHTML = '<li class="prog__vacio">El contratista reportó como ejecutadas todas las actividades de esta cuenta.</li>';
+    } else {
+      $('#prog').innerHTML = prog.map(function (p) {
+        return '<li><span class="prog__n">Obligación ' + esc(p.n) + '</span>' +
+          (p.o ? '<p class="prog__o">' + esc(p.o) + '</p>' : '') +
+          '<p class="prog__t">' + esc(p.t) + '</p></li>';
+      }).join('');
+    }
+    caja.classList.remove('oculto');
+  }
+
   function pintarDatos(f) {
     var h = '';
+    if (T === TIPOS.acta) { pintarActa(f); return; }
+    if ($('#progCaja')) $('#progCaja').classList.add('oculto');
     if (CFG.tipo === 'contrato') {
       h += dato('Código de verificación', esc(f.idDoc), 'codigo');
       h += dato('Expedida', esc(f.expedida));
@@ -202,7 +259,7 @@
 
   function pintarAcciones(f) {
     var doc = $('#btnDoc');
-    var id = f && (CFG.tipo === 'contrato' ? f.pdfId : f.informeId);
+    var id = f && T !== TIPOS.acta && (CFG.tipo === 'contrato' ? f.pdfId : f.informeId);
     if (id && /^[\w-]{20,}$/.test(id)) {
       doc.href = CFG.tipo === 'contrato'
         ? 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(id)
@@ -217,6 +274,7 @@
     for (var i = 0; i < 6; i++) e += '<div class="dato"><dt><span class="esq" style="width:40%"></span></dt><dd><span class="esq" style="width:' + (55 + (i * 7) % 35) + '%"></span></dd></div>';
     $('#datos').innerHTML = e;
     $('#cifrasCaja').classList.add('oculto');
+    if ($('#progCaja')) $('#progCaja').classList.add('oculto');
     pintarAcciones(null);
   }
 
@@ -225,6 +283,8 @@
   function validar(codigo, desdeEscaner) {
     codigo = limpiarCodigo(codigo);
     ficha = null;
+    T = tipoDe(codigo);
+    etiqueta();
     $('#campo').value = codigo;
     if (!codigo) {
       tarjeta('vacio', 'Escanea el código QR', 'Toca «Escanear QR» y apunta la cámara al código del documento, o escribe el código abajo.');
@@ -252,7 +312,9 @@
         return;
       }
       ficha = f;
-      tarjeta('ok', 'DOCUMENTO VÁLIDO', T.articulo + ' por el sistema de la Alcaldía de Flandes.');
+      if (T === TIPOS.acta && String(f.estado || '').toUpperCase() === 'ANULADA') {
+        tarjeta('red', 'ACTA ANULADA', 'Esta acta existió en el sistema de la Alcaldía de Flandes, pero fue anulada' + (f.anulada ? ' el ' + f.anulada : '') + ' y no tiene efectos.');
+      } else tarjeta('ok', 'DOCUMENTO VÁLIDO', T.articulo + ' en el sistema de la Alcaldía de Flandes.');
       pintarDatos(f);
       pintarAcciones(f);
       if (desdeEscaner) sonar('pay_success.mp3');
@@ -272,7 +334,7 @@
       'El servicio de verificación en línea del ecosistema de gobierno digital desarrollado por Oscar Polania no está contratado en la vigencia actual. Esto no significa que el documento sea falso.');
     $('#datos').innerHTML =
       dato('Código del documento', esc(codigo), 'codigo') +
-      dato('Cómo validarlo', 'Solicite la validación de ' + (CFG.tipo === 'contrato' ? 'esta certificación' : 'este informe de supervisión') +
+      dato('Cómo validarlo', 'Solicite la validación de ' + (T === TIPOS.acta ? 'esta acta de compromiso' : CFG.tipo === 'contrato' ? 'esta certificación' : 'este informe de supervisión') +
         ' en la <b>Oficina de Contratación de la Alcaldía de Flandes</b>, indicando el código de arriba.', 'largo');
     $('#cifrasCaja').classList.add('oculto');
     pintarAcciones(null);
@@ -281,7 +343,7 @@
   function ir(codigo, desdeEscaner) {
     var u = new URL(location.href);
     PARAMS.forEach(function (p) { u.searchParams.delete(p); });
-    if (codigo) u.searchParams.set(T.param, codigo);
+    if (codigo) u.searchParams.set(tipoDe(codigo).param, codigo);
     try { history.replaceState(null, '', u.toString()); } catch (e) {}
     return validar(codigo, desdeEscaner);
   }
@@ -292,8 +354,13 @@
     if (!ficha) return '';
     var L = [];
     var add = function (k, v) { if (v !== undefined && String(v).trim() !== '') L.push(k + ': ' + v); };
-    L.push('ALCALDÍA DE FLANDES · ' + T.nombreDoc.toUpperCase() + ' · DOCUMENTO VÁLIDO');
-    if (CFG.tipo === 'contrato') {
+    L.push('ALCALDÍA DE FLANDES · ' + T.nombreDoc.toUpperCase() + ' · ' + (String(ficha.estado || '').toUpperCase() === 'ANULADA' ? 'ACTA ANULADA' : 'DOCUMENTO VÁLIDO'));
+    if (T === TIPOS.acta) {
+      add('CÓDIGO', ficha.codigo); add('ESTADO', ficha.estado); add('CONTRATISTA', ficha.contratista); add('DOCUMENTO', ficha.documento);
+      add('CONTRATO', ficha.contrato); add('CUENTA', ficha.cuentas + (ficha.total ? ' de ' + ficha.total : '')); add('SECRETARÍA', ficha.secretaria);
+      add('FIRMÓ EL CONTRATISTA', ficha.fechaFirma); add('VO. BO.', ficha.vobo ? ficha.vobo + ' · ' + ficha.voboPor : 'Pendiente');
+      add('EVIDENCIAS', ficha.entrega ? 'Entregadas el ' + ficha.entrega : ''); add('VERIFICACIÓN', ficha.verif); add('ANULADA', ficha.anulada);
+    } else if (CFG.tipo === 'contrato') {
       add('CÓDIGO', ficha.idDoc); add('EXPEDIDA', ficha.expedida); add('CONTRATISTA', ficha.nombre); add('DOCUMENTO', ficha.documento);
       add('CONTRATO', ficha.contrato); add('FECHA CONTRATO', ficha.fechaContrato); add('OBJETO', ficha.objeto);
       add('VALOR INICIAL', ficha.valorI); add('MRA', ficha.mra); add('VALOR FINAL', ficha.valorF);
@@ -397,9 +464,15 @@
       setTimeout(function () { if (cam.vivo) buscar(); }, 900);
       return;
     }
-    // QR del otro tipo de documento: se manda a su web
+    // QR del otro tipo de documento: se manda a su web (las actas AC- se validan en la de supervisión)
+    var esAC = /^AC-/.test(codigo);
+    if (esAC && CFG.tipo !== 'supervision') {
+      $('#escaner').classList.add('leido'); cerrarEscaner();
+      location.href = CFG.otraSupervision + '?idActa=' + encodeURIComponent(codigo);
+      return;
+    }
     var esIDF = /^IDF/.test(codigo);
-    if (esIDF !== (CFG.tipo === 'supervision')) {
+    if (!esAC && esIDF !== (CFG.tipo === 'supervision')) {
       $('#escaner').classList.add('leido');
       cerrarEscaner();
       location.href = (esIDF ? CFG.otraSupervision : CFG.otraContrato) + '?' + (esIDF ? 'idFirma=' : 'idDoc=') + encodeURIComponent(codigo);
@@ -430,6 +503,13 @@
   }
 
   /* ══════════ cielo: burbujas ══════════ */
+  /** La etiqueta de la cabecera dice qué documento se valida. */
+  function etiqueta() {
+    var e = document.querySelector('.cab .etiqueta');
+    if (e) e.textContent = T.nombreDoc;
+    $('#campo').placeholder = T === TIPOS.acta ? TIPOS.acta.ejemplo : TB.ejemplo;
+  }
+
   function burbujas() {
     var cab = $('.cab'); if (!cab || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     for (var i = 0; i < 7; i++) {

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Validar informe de supervisión · Alcaldía de Flandes</title>
-  <meta name="description" content="Verifique en línea que un informe de supervisión de la Alcaldía de Flandes es auténtico, escaneando su código QR.">
+  <meta name="description" content="Verifique en línea que un informe de supervisión o un acta de compromiso de la Alcaldía de Flandes es auténtico, escaneando su código QR.">
   <meta name="theme-color" content="#06402B">
   <meta name="robots" content="noindex">
   <meta property="og:title" content="Validar informe de supervisión · Alcaldía de Flandes">
-  <meta property="og:description" content="Verifique en línea que un informe de supervisión de la Alcaldía de Flandes es auténtico, escaneando su código QR.">
+  <meta property="og:description" content="Verifique en línea que un informe de supervisión o un acta de compromiso de la Alcaldía de Flandes es auténtico, escaneando su código QR.">
   <meta property="og:image" content="img/og.jpg">
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -16,9 +16,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=Sora:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="css/validar.css?v=2026.09.26.1">
+  <link rel="stylesheet" href="css/validar.css?v=2026.12.17.1">
   <script>window.VALIDAR = { tipo: 'supervision', otraSupervision: 'https://botheart911.github.io/VALIDAR-SUPERVISION-FLANDES/', otraContrato: 'https://botheart911.github.io/VALIDAR-CONTRATO-FLANDES/' };</script>
-  <script src="js/validar.js?v=2026.09.26.1" defer></script>
+  <script src="js/validar.js?v=2026.12.17.1" defer></script>
 </head>
 <body>
   <header class="cab">
@@ -48,6 +48,10 @@
         <h3 class="titulo-sec">Estado financiero de la cuenta</h3>
         <div class="cifras" id="cifras"></div>
       </div>
+      <div id="progCaja" class="oculto">
+        <h3 class="titulo-sec">Actividades programadas en el acta</h3>
+        <ol class="prog" id="prog"></ol>
+      </div>
       <div class="acciones">
         <button class="btn btn--marca" id="btnEscanear" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="13" width="4" height="4" rx=".5"/><path d="M13 7h4v2M7 15v2h2"/></svg>
@@ -70,7 +74,7 @@
         <input id="campo" name="codigo" inputmode="text" autocapitalize="characters" spellcheck="false" aria-label="Código del documento">
         <button class="btn btn--marca" type="submit">Validar</button>
       </form>
-      <p class="nota">El código de firma empieza por IDF. Si el documento es válido verá sus datos tal como quedaron registrados al firmarse.</p>
+      <p class="nota">El código de firma del informe empieza por IDF y el del acta de compromiso por AC-. Si el documento es válido verá sus datos tal como quedaron registrados al firmarse.</p>
     </section>
   </main>
 

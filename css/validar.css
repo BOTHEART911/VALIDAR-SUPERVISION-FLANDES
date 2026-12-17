@@ -12,7 +12,7 @@ html, body { margin: 0; overflow-x: hidden; }
 :root {
   --k-marca: #06402B; --k-marca-2: #04281C; --k-marca-clara: #0a6644; --k-marca-rgb: 6, 64, 43;
   --k-fondo: #eef2f0; --k-papel: #ffffff; --k-papel-2: #f6f8f7; --k-linea: rgba(6, 64, 43, .14);
-  --k-tinta: #0f1f16; --k-tinta-2: #3d5248; --k-apagado: #6b7c74;
+  --k-tinta: #0f1f16; --k-tinta-2: #3d5248; --k-apagado: #4b5c54;
   --k-ok: #16a34a; --k-ok-fondo: #dcfce7; --k-ok-tinta: #0f5f2c;
   --k-malo: #dc2626; --k-malo-fondo: #fee2e2; --k-malo-tinta: #8f1b1b;
   --k-aviso: #b45309; --k-aviso-fondo: #ffedd5;
@@ -158,6 +158,18 @@ main { width: 100%; max-width: 760px; margin: -62px auto 0; padding: 0 16px; fle
 .pastilla::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .pastilla--vivo { background: var(--k-ok-fondo); color: var(--k-ok-tinta); }
 .pastilla--fin { background: var(--k-papel-2); color: var(--k-tinta-2); border: 1px solid var(--k-linea); }
+.pastilla--ok { background: var(--k-ok-fondo); color: var(--k-ok-tinta); }
+.pastilla--malo { background: var(--k-malo-fondo); color: var(--k-malo-tinta); }
+.dato dd .sub { font-weight: 400; font-size: 13.5px; color: var(--k-tinta-2); }
+
+/* acta de compromiso: lo programado */
+.prog { list-style: none; margin: 0; padding: 0 18px 16px; display: grid; gap: 10px; }
+@media (min-width: 900px) { .prog { grid-template-columns: 1fr 1fr; } }
+.prog li { background: var(--k-papel-2); border: 1px solid var(--k-linea); border-radius: var(--k-r-md); padding: 12px 14px; min-width: 0; }
+.prog__n { display: inline-block; font: 700 11px/1.2 var(--k-fuente); letter-spacing: 1px; text-transform: uppercase; color: var(--k-marca-clara); }
+.prog__o { margin: 6px 0 0; font: 400 13px/1.45 var(--k-fuente); color: var(--k-tinta-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.prog__t { margin: 8px 0 0; font: 500 14px/1.5 var(--k-fuente); color: var(--k-tinta); white-space: pre-line; overflow-wrap: anywhere; }
+.prog__vacio { font: 400 14px/1.5 var(--k-fuente); color: var(--k-tinta-2); }
 
 /* acciones */
 .acciones { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 18px 18px; border-top: 1px solid var(--k-linea); background: var(--k-papel-2); }
